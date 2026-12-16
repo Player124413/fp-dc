@@ -838,3 +838,12 @@ direction the class does not have (a `sparkle2_398` at dir 8 when the table has 
 those are trace directions outside the class's own set, and picking a neighbour would show a wrong-facing sprite, so they
 stay reported rather than guessed.
 The change is data-side only: no drawing rule, no new object, nothing added to `cutscene.c`.
+
+## D-142 (data build): the splash needs a step of its own, or an existing data dir never gets it
+The first D-139 change put `import_ui.py intro 1` inside the `ui` step. That step is keyed by the tool hashes and by
+`title_3.ui`/`font.tex`, so a data directory built before D-139 says "ui: up to date" and the splash is **never** imported -
+exactly the user's log: the new APK boots, finds no `ui/intro_ui0.tex`, says so and shows the title screen. The import is now
+its own step (`intro`, outputs `ui/intro_1.ui`, keyed by the same tools) so an old data dir runs it once and gets its splash;
+it stays optional (a failure is a log note, and `src/game/intro.c` then boots to the title as before), and a failed import
+simply runs again next build because its output is missing.
+The data steps are 12 now; the numbers after it moved up by one.

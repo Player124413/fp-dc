@@ -61,7 +61,7 @@ GAL_EXCLUDE = ('^(artwork|fade|achievementdescription|helpmessage|blackborder|ba
                'windowcontrol|recorddata|icon.*|charname1|active2)$')
 STUB_MAX = 4000      # the Linux copy's placeholder voice clips are 3,564 bytes
 ONLY = None          # --only (developers): the acts and Adventure scenes of a test build; None: all
-DATA_STEPS = 11      # the data dir's steps (build_data); the targets' own steps are numbered after them
+DATA_STEPS = 12      # the data dir's steps (build_data); the targets' own steps are numbered after them
 NEED_GB = 3.0        # free disk space for a first build (work dir, data dir, disc tree, image)
 
 class Fail(Exception): pass
@@ -491,11 +491,6 @@ def build_data(a, inp):
     def s_ui():
         imp = py(os.path.join(REPO, 'tools', 'import_ui.py'), FRAMES, images, ui)
         run(imp + ['title', '3', '4', '3+titlestar_53'])
-        try:                          # D-139: the GalaxyTrail splash (json frame 1, the game's startup group)
-            run(imp + ['intro', '1'])
-        except Fail as e:             # a splash is never worth failing a whole data build: without ui/intro_1.ui the game
-            LOG.note('intro splash: frame 1 did not import, the game will start at the title screen\n  %s'
-                     % str(e).splitlines()[0])   # boots to the menu, exactly as before D-139 (src/game/intro.c)
         run(imp + ['chsel', '7'])
         run(imp + ['stsel', '12'])
         run(imp + ['tasel', '6'])
@@ -504,13 +499,26 @@ def build_data(a, inp):
         run(py(os.path.join(REPO, 'tools', 'make_vmu_icons.py'), images, ui))
         run(py(os.path.join(REPO, 'tools', 'import_font.py'), inp['font'], ui))
     step(st, 3, total, 'ui', 'front end: title, menus, loading, VMU icons, font', st.key(base, tools_ui, md5(inp['font'])),
-         [os.path.join(ui, 'title_3.ui'), os.path.join(ui, 'font.tex')], s_ui)   # intro_1.ui is optional (above)
+         [os.path.join(ui, 'title_3.ui'), os.path.join(ui, 'font.tex')], s_ui)
 
-    step(st, 4, total, 'end', 'ending and credits', st.key(base, k_text, tools_ui, T('tools/build_ending.py', 'tools/import_ending.py', 'tools/import_gallery.py'), md5(inp['font'])),
+    # D-139/D-142: json frame 1 - the GalaxyTrail splash - is a step of its own. It lives outside the ui step on purpose: a
+    # data dir built before D-139 has that step marked done and its files in place, so the splash would never be imported
+    # (the crash the user hit: the port boots into the menu with "no ui/intro_ui0 in the data"). Optional by design: a
+    # failure is a note, not a dead build, and the game then boots straight to the title (src/game/intro.c).
+    def s_intro():
+        try:
+            run(py(os.path.join(REPO, 'tools', 'import_ui.py'), FRAMES, images, ui) + ['intro', '1'])
+        except Fail as e:
+            LOG.note('intro splash: frame 1 did not import, the game will start at the title screen\n  %s'
+                     % str(e).splitlines()[0])
+    step(st, 4, total, 'intro', 'the GalaxyTrail splash (json frame 1, the original\'s startup scene)',
+         st.key(base, tools_ui), [os.path.join(ui, 'intro_1.ui')], s_intro)
+
+    step(st, 5, total, 'end', 'ending and credits', st.key(base, k_text, tools_ui, T('tools/build_ending.py', 'tools/import_ending.py', 'tools/import_gallery.py'), md5(inp['font'])),
          [os.path.join(out, 'end', 'credits.txt')], lambda: run(py(os.path.join(REPO, 'tools', 'build_ending.py'), out), env=env))
 
     gal = os.path.join(out, 'gal')
-    step(st, 5, total, 'gallery', 'gallery artworks and texts',
+    step(st, 6, total, 'gallery', 'gallery artworks and texts',
          st.key(base, k_text, T('tools/import_gallery.py')), [os.path.join(gal, 'gal_text.txt')],
          lambda: run(py(os.path.join(REPO, 'tools', 'import_gallery.py'), FRAMES, images, strings, TABLES, gal), env=env))
 
@@ -521,12 +529,12 @@ def build_data(a, inp):
     if a.no_music:
         os.makedirs(os.path.join(out, 'bgm'), exist_ok=True); LOG.say('[6/%d] music: skipped (--no-music)' % total)
     else:
-        step(st, 6, total, 'bgm', 'music (%d tracks to ADPCM)' % len(bkey), st.key(bkey, taud, ttool),
+        step(st, 7, total, 'bgm', 'music (%d tracks to ADPCM)' % len(bkey), st.key(bkey, taud, ttool),
              [os.path.join(out, 'bgm', 'bgm_manifest.csv')], lambda: run(py(ca, 'bgm', inp['bgm'], os.path.join(out, 'bgm'))))
-    step(st, 7, total, 'sfx', 'sound effects and voices', st.key(k_extract, vkey, taud, ttool),
+    step(st, 8, total, 'sfx', 'sound effects and voices', st.key(k_extract, vkey, taud, ttool),
          [os.path.join(out, 'sfx', 'sfx_manifest.csv')],
          lambda: run(py(ca, 'sfx', audio, voices, os.path.join(out, 'sfx')), env=dict(VOX_PC=voices)))
-    step(st, 8, total, 'galsnd', 'gallery sounds', st.key(k_extract, vkey, taud, ttool),
+    step(st, 9, total, 'galsnd', 'gallery sounds', st.key(k_extract, vkey, taud, ttool),
          [os.path.join(gal, 'gal_manifest.csv')], lambda: run(py(ca, 'gallery', audio, voices, voices, gal)))
     # Adventure scenes (session 25, docs/ADVENTURE.md): the scene table, scripts, dialogue and story rooms from the committed
     # tables/story (tools/import_story.py), then one voice clip per line from the install's voices (convert_audio.py story:
@@ -534,10 +542,10 @@ def build_data(a, inp):
     # copies (11025 Hz, tails trimmed).
     sty = os.path.join(out, 'story')
     tstory = T('tools/import_story.py', 'tools/textdb.py', 'tables/story')
-    step(st, 9, total, 'story', 'Adventure scenes and story rooms', st.key(base, k_text, tools_py, tstory, ONLY),
+    step(st, 10, total, 'story', 'Adventure scenes and story rooms', st.key(base, k_text, tools_py, tstory, ONLY),
          [os.path.join(sty, 'story.txt')], lambda: run(py(os.path.join(REPO, 'tools', 'import_story.py'), out, '-j', str(jobs)),
                       env=dict(env, FP_STORY_ONLY=','.join(ONLY or []))))
-    step(st, 10, total, 'storyvo', 'Adventure voices (one clip per line)', st.key(k_extract, vkey, taud, ttool, tstory),
+    step(st, 11, total, 'storyvo', 'Adventure voices (one clip per line)', st.key(k_extract, vkey, taud, ttool, tstory),
          [os.path.join(sty, 'vo_manifest.csv')], lambda: run(py(ca, 'story', audio, voices, os.path.join(REPO, 'tables', 'story'), out)))
     miss = [n for f, n in lv if not os.path.isfile(os.path.join(out, n, n + '.lv2'))]
     rooms = sorted({'st' + l.split()[1] for l in open(os.path.join(sty, 'story.txt'), encoding='utf-8') if l.strip() and l[0] != '#'})
