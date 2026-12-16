@@ -773,3 +773,18 @@ placed objects - the opening's fade (`adv_opening`, 20 % of its frames, the D-13
 a visible stretch.
 What cannot be asserted offline is the *pixels*: that needs the converted art. That is what the device log is for, and it
 now names the script (`story <id>: script <bytes> bytes crc <crc32>, first cover '<op>'`, D-136).
+
+## D-138 (upstream): the fork takes upstream's session-27 change, and keeps its own text
+`Wangblows2000/fp-dc`'s `master` moved to 29f6f55 (576 commits newer than this fork's squashed base, 19 files in content):
+**D-123** - the game's writing (dialogue, captions, subtitles, gallery and credits text) is no longer committed; the tables
+hold `~T~<sha256>` tokens and `tools/textdb.py` materializes the text at build time from the player's own game program
+(FP.exe / bin64/Chowdren), the builder gained `--game-exe`, `tables/README`, BUILDING, ASSET_PIPELINE, HANDOFF and the
+Adventure docs/tests were updated with it. Everything of it is applied here except the two tokenized tables.
+`Player124413/fp-dc` was forked before D-123 and its `tables/story/dialog.json` and `tables/strings.json` still carry the
+text - the Android builder takes an Assets.dat and often no game program at all - so this fork keeps them, and `textdb.py`
+learned the one thing it needs to serve both: `keeps_text(rel)` says "this table was never tokenized", `path()` then returns
+the committed file instead of demanding `build/text`, `check()` reports it instead of failing, and `fpbuild.py` only looks for
+the program when the tables are tokenized (with a program it still materializes, which is upstream's behaviour and the only
+way to get a player's exact wording).
+The upstream merge is a plain three-way apply (`git diff base upstream/master | git apply -3`): the fork's history was
+squashed at f18331d, so the two histories share no commit, only content.
