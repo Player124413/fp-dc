@@ -482,15 +482,16 @@ def build_data(a, inp):
             except BaseException:
                 for fu in futs: fu.cancel()          # stop at the first failure (the running ones finish)
                 raise
-        with open(os.path.join(out, 'levels.txt'), 'w', newline='\n') as f: f.write(''.join(n + '\n' for n in sorted(n for f, n in LEVELS)))
-    step(st, 2, total, 'levels', 'levels (%d acts, the longest step)' % len(LEVELS), st.key(base, tools_py, [n for f, n in LEVELS]),
-         [os.path.join(out, n) for f, n in LEVELS], s_levels)
+        with open(os.path.join(out, 'levels.txt'), 'w', newline='\n') as f: f.write(''.join(n + '\n' for n in sorted(n for f, n in lv)))
+    step(st, 2, total, 'levels', 'levels (%d acts, the longest step)' % len(lv), st.key(base, tools_py, [n for f, n in lv]),
+         [os.path.join(out, n) for f, n in lv], s_levels)
 
     ui = os.path.join(out, 'ui'); tools_ui = T('tools/import_ui.py', 'tools/convert.py', 'tools/title_credit.py', 'tools/import_loading.py',
                                                'tools/make_vmu_icons.py', 'tools/import_font.py')
     def s_ui():
         imp = py(os.path.join(REPO, 'tools', 'import_ui.py'), FRAMES, images, ui)
         run(imp + ['title', '3', '4', '3+titlestar_53'])
+        run(imp + ['intro', '1'])     # D-139: the GalaxyTrail splash (json frame 1, the game's startup group)
         run(imp + ['chsel', '7'])
         run(imp + ['stsel', '12'])
         run(imp + ['tasel', '6'])
@@ -499,22 +500,25 @@ def build_data(a, inp):
         run(py(os.path.join(REPO, 'tools', 'make_vmu_icons.py'), images, ui))
         run(py(os.path.join(REPO, 'tools', 'import_font.py'), inp['font'], ui))
     step(st, 3, total, 'ui', 'front end: title, menus, loading, VMU icons, font', st.key(base, tools_ui, md5(inp['font'])),
-         [os.path.join(ui, 'title_3.ui'), os.path.join(ui, 'font.tex')], s_ui)
+         [os.path.join(ui, 'title_3.ui'), os.path.join(ui, 'intro_1.ui'), os.path.join(ui, 'font.tex')], s_ui)
 
-    step(st, 4, total, 'end', 'ending and credits', st.key(base, tools_ui, T('tools/build_ending.py', 'tools/import_ending.py', 'tools/import_gallery.py'), md5(inp['font'])),
+    step(st, 4, total, 'end', 'ending and credits', st.key(base, k_text, tools_ui, T('tools/build_ending.py', 'tools/import_ending.py', 'tools/import_gallery.py'), md5(inp['font'])),
          [os.path.join(out, 'end', 'credits.txt')], lambda: run(py(os.path.join(REPO, 'tools', 'build_ending.py'), out), env=env))
 
     gal = os.path.join(out, 'gal')
     step(st, 5, total, 'gallery', 'gallery artworks and texts',
-         st.key(base, T('tools/import_gallery.py')), [os.path.join(gal, 'gal_text.txt')],
-         lambda: run(py(os.path.join(REPO, 'tools', 'import_gallery.py'), FRAMES, images, STRINGS, TABLES, gal)))
+         st.key(base, k_text, T('tools/import_gallery.py')), [os.path.join(gal, 'gal_text.txt')],
+         lambda: run(py(os.path.join(REPO, 'tools', 'import_gallery.py'), FRAMES, images, strings, TABLES, gal), env=env))
 
     ca = os.path.join(REPO, 'tools', 'audio', 'convert_audio.py')
     taud = T('tools/audio/convert_audio.py', 'tools/audio/oggdur.py', 'tools/audio/adpcm_loop_seal.py', 'third_party/wav2adpcm/wav2adpcm.c')
     ttool = [md5(TOOLENV['FFMPEG']), md5(TOOLENV['WAV2ADPCM'])]
     bkey = sorted((f, os.path.getsize(os.path.join(inp['bgm'], f))) for f in os.listdir(inp['bgm']))
-    step(st, 6, total, 'bgm', 'music (%d tracks to ADPCM)' % len(bkey), st.key(bkey, taud, ttool),
-         [os.path.join(out, 'bgm', 'bgm_manifest.csv')], lambda: run(py(ca, 'bgm', inp['bgm'], os.path.join(out, 'bgm'))))
+    if a.no_music:
+        os.makedirs(os.path.join(out, 'bgm'), exist_ok=True); LOG.say('[6/%d] music: skipped (--no-music)' % total)
+    else:
+        step(st, 6, total, 'bgm', 'music (%d tracks to ADPCM)' % len(bkey), st.key(bkey, taud, ttool),
+             [os.path.join(out, 'bgm', 'bgm_manifest.csv')], lambda: run(py(ca, 'bgm', inp['bgm'], os.path.join(out, 'bgm'))))
     step(st, 7, total, 'sfx', 'sound effects and voices', st.key(k_extract, vkey, taud, ttool),
          [os.path.join(out, 'sfx', 'sfx_manifest.csv')],
          lambda: run(py(ca, 'sfx', audio, voices, os.path.join(out, 'sfx')), env=dict(VOX_PC=voices)))

@@ -689,7 +689,7 @@ typedef struct {
 
 extern game_t G;
 
-enum { MODE_FRONTEND, MODE_PLAY, MODE_RESULTS, MODE_SELECT, MODE_ENDING, MODE_STORY };   /* MODE_STORY: an Adventure story scene (src/game/story.c) */
+enum { MODE_FRONTEND, MODE_PLAY, MODE_RESULTS, MODE_SELECT, MODE_ENDING, MODE_STORY, MODE_INTRO };   /* MODE_STORY: an Adventure story scene (src/game/story.c) */
 /* the end of the game (session 24, src/game/ending.c; RE frame 8 routing: s 13 (Final Dreadnought 4) -> frame index 83 in
  * Classic and Adventure; Time Attack -> its stage select). results.c's stage end calls it after Final Dreadnought round 4's
  * results (and the achievement pop-up); a stage script without results may call it at the round's end: it saves the stage

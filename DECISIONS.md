@@ -788,3 +788,21 @@ the program when the tables are tokenized (with a program it still materializes,
 way to get a player's exact wording).
 The upstream merge is a plain three-way apply (`git diff base upstream/master | git apply -3`): the fork's history was
 squashed at f18331d, so the two histories share no commit, only content.
+
+## D-139 (Android + DC): the GalaxyTrail splash is back, from the original's own startup frame
+The port went straight to the menu; the original boots through json frame 1 (`game_startup`), where the star field drifts,
+the GalaxyTrail logo (`gtlogo1_0`) slides in with `SOUND_GALAXYTRAIL_65` (65) and the frame hands over to the title. The
+decompilation (WillowOfTheWoods/FreedomPlanet-Decompilation, `events_2.cpp`, `group_game_startup_1`, events 11-16) is what
+says the logo, the beam/sparkle trail and the jingle belong to that frame, and the game's own data is where the sprites are.
+- **Data**: the builder imports frame 1 as a UI scene (`tools/import_ui.py intro 1` -> `ui/intro_1.ui` + `intro_ui*.spr/tex`,
+  the same ARGB exporter the menus use, so no palette is involved and no object class has to be ported).
+- **Code**: `src/game/intro.c` (mode `MODE_INTRO`, entered from `game_init` before `fe_enter`): the sky, the stars and the
+  logo of that scene, faded in over 24 frames, the logo sliding in from frame 50 with the jingle, a hold, a 32-frame fade
+  into the title. Any button after frame 20 skips it; a press that launched the game does not.
+- **Nothing is assumed about the data.** No `ui/intro_1.ui`, no bank, or no logo object in it -> `intro_begin()` returns -1
+  and the menu comes up exactly as before (the very case this fork can hit: an old data pack). The splash can therefore
+  never become a black screen, which is the one failure a boot screen must not have.
+`make -C tools/android intro` proves it without any game data: `tools/android/check_intro.py` synthesizes a stand-in UI
+bank, runs `host/fpdc_host` on it and reads the dumped PPM frames - black at frame 0, stars before the logo's cue, the logo
+from frame 50, a press skipping the splash, black at the end, and `MODE_INTRO` ending. Verified here: ends at frame 220
+timed, 91 with a press at frame 60.

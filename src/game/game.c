@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include "../fp.h"
 #include "story.h"
+#include "intro.h"
 
 game_t G;
 
@@ -485,6 +486,7 @@ int game_init(void) {
 #endif
         return r;
     }
+    if (intro_begin() == 0) return 0;              /* D-139: the GalaxyTrail splash, then fe_enter() from intro_update */
     return fe_enter();
 }
 
@@ -791,6 +793,7 @@ void game_update(const input_t *in) {
     /* VMU screen: the character's life icon and lives in a stage, the crystal everywhere else */
     { int fc = G.mode == MODE_FRONTEND ? hub_vmu_file_char() : -1;
       if (G.mode == MODE_PLAY && !G.in_select) vmuscr_char(G.character); else if (fc >= 0) vmuscr_char(fc); else vmuscr_crystal(); }
+    if (G.mode == MODE_INTRO) { intro_update(in); return; }     /* D-139: the GalaxyTrail splash */
     if (G.mode == MODE_FRONTEND) { fe_update(in); return; }
     if (G.mode == MODE_ENDING) { ending_update(in); return; }   /* session 24: src/game/ending.c */
     if (G.mode == MODE_STORY) { story_update(in); return; }     /* session 25: Adventure story scenes (src/game/story.c) */
@@ -1152,6 +1155,7 @@ void game_wipe_draw(float x) {
 int game_player_visible(void) { return !fn_assist_cast_on() && !sb_boss_player_hidden() && !jc_boss_player_hidden() && !th_boss_player_hidden() && !tb_boss_player_hidden() && !pl_boss_player_hidden() && !bg_boss_player_hidden() && !fd_boss_player_hidden() && !pl_gim_player_hidden(); }
 
 void game_draw(void) {
+    if (G.mode == MODE_INTRO) { intro_draw(); return; }         /* D-139: the GalaxyTrail splash */
     if (G.mode == MODE_FRONTEND) { fe_draw(); return; }
     if (G.mode == MODE_ENDING) { ending_draw(); return; }
     if (G.in_select) { sel_draw(); return; }
