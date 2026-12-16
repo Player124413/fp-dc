@@ -40,8 +40,11 @@ static void intro_free(void) {
 int intro_begin(void) {
     if (started) return -1;                        /* once per session: a relaunch goes straight to the menu */
     started = 1;
-    if (ui_banks_load(&b, "intro", 2) < 0) return -1;   /* banks after the first are optional (ui.c) */
-    if (ui_load(&s, "intro_1", &b) < 0) { ui_banks_free(&b); return -1; }
+    if (ui_banks_load(&b, "intro", 2) < 0) {
+        plat_log("intro splash: no ui/intro_ui0 in the data (the frame 1 import), the title screen follows\n");
+        return -1;                                      /* banks after the first are optional (ui.c) */
+    }
+    if (ui_load(&s, "intro_1", &b) < 0) { ui_banks_free(&b); plat_log("intro splash: ui/intro_ui0 is there but ui/intro_1.ui is not\n"); return -1; }
     for (int i = 0; i < s.nobj; i++) {
         ui_obj_t *o = &s.o[i];
         /* the splash shows the sky, the stars and the logo; the frame's other objects belong to the intro cutscene that
@@ -52,14 +55,12 @@ int intro_begin(void) {
         if (!strncmp(o->cls, "gtlogo1", 7) && logo < 0) { logo = i; o->vis = 0; }
         else if (keep && !strncmp(o->cls, "bgstar", 6) && nstars < (int)(sizeof stars / sizeof *stars)) stars[nstars++] = i;
     }
-    if (logo < 0) { intro_free(); return -1; }      /* no logo in the data: no splash */
+    if (logo < 0) { intro_free(); plat_log("intro splash: frame 1 has no gtlogo1 object, skipped\n"); return -1; }
     snd = snd_load("sfx/s65.wav");                 /* SOUND_GALAXYTRAIL_65 (events_2.cpp, event 13_0) */
     if (snd < 0) snd = snd_load("story/sfx/s65.wav");
     state = IN_PLAY; t = 0; fade = 0;
     G.mode = MODE_INTRO;
-#ifdef FP_HOST_ENV
-    printf("intro start: %d objects, logo %d, %d stars, sound %d\n", s.nobj, logo, nstars, snd);
-#endif
+    plat_log("intro splash: %d objects, logo %d, %d stars, sound %d\n", s.nobj, logo, nstars, snd);   /* the log the user copies */
     return 0;
 }
 

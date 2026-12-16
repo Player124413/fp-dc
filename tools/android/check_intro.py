@@ -114,7 +114,7 @@ def main():
     if not modes:
         print('  FAILED intro splash: the host printed no frame trace')
         return 1
-    if 'intro start' not in p.stdout:
+    if 'intro splash:' not in p.stdout + p.stderr:      # plat_log: stderr on the host, the txt log on the phone
         print('  FAILED intro splash: the scene did not start (the data is right, so intro_begin() rejected it)')
         return 1
     frames = {int(os.path.basename(f)[1:6]): f for f in glob.glob(os.path.join(dump, '*.ppm'))}
