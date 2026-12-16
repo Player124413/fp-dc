@@ -491,7 +491,11 @@ def build_data(a, inp):
     def s_ui():
         imp = py(os.path.join(REPO, 'tools', 'import_ui.py'), FRAMES, images, ui)
         run(imp + ['title', '3', '4', '3+titlestar_53'])
-        run(imp + ['intro', '1'])     # D-139: the GalaxyTrail splash (json frame 1, the game's startup group)
+        try:                          # D-139: the GalaxyTrail splash (json frame 1, the game's startup group)
+            run(imp + ['intro', '1'])
+        except Fail as e:             # a splash is never worth failing a whole data build: without ui/intro_1.ui the game
+            LOG.note('intro splash: frame 1 did not import, the game will start at the title screen\n  %s'
+                     % str(e).splitlines()[0])   # boots to the menu, exactly as before D-139 (src/game/intro.c)
         run(imp + ['chsel', '7'])
         run(imp + ['stsel', '12'])
         run(imp + ['tasel', '6'])
@@ -500,7 +504,7 @@ def build_data(a, inp):
         run(py(os.path.join(REPO, 'tools', 'make_vmu_icons.py'), images, ui))
         run(py(os.path.join(REPO, 'tools', 'import_font.py'), inp['font'], ui))
     step(st, 3, total, 'ui', 'front end: title, menus, loading, VMU icons, font', st.key(base, tools_ui, md5(inp['font'])),
-         [os.path.join(ui, 'title_3.ui'), os.path.join(ui, 'intro_1.ui'), os.path.join(ui, 'font.tex')], s_ui)
+         [os.path.join(ui, 'title_3.ui'), os.path.join(ui, 'font.tex')], s_ui)   # intro_1.ui is optional (above)
 
     step(st, 4, total, 'end', 'ending and credits', st.key(base, k_text, tools_ui, T('tools/build_ending.py', 'tools/import_ending.py', 'tools/import_gallery.py'), md5(inp['font'])),
          [os.path.join(out, 'end', 'credits.txt')], lambda: run(py(os.path.join(REPO, 'tools', 'build_ending.py'), out), env=env))
