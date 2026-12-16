@@ -847,3 +847,20 @@ its own step (`intro`, outputs `ui/intro_1.ui`, keyed by the same tools) so an o
 it stays optional (a failure is a log note, and `src/game/intro.c` then boots to the title as before), and a failed import
 simply runs again next build because its output is missing.
 The data steps are 12 now; the numbers after it moved up by one.
+
+## D-143 (splash): only the logo screen of frame 1, and the camera comes from the logo
+D-139 drew everything of frame 1 that looked like scenery - `introsky`, `quickbackdrop`, `levelparallaxpiece1` - on top of
+the stars and the logo. Frame 1 is not a splash scene: it holds the whole 90-second startup cutscene (the sky layers, the
+Brevon ship, its mech, and a solid panel that fills the bottom half of the 640x480 frame), and the panel simply covered the
+logo. The splash now draws exactly the objects that are the logo screen - the `bgstar` field and `gtlogo1` / `gtlogo2` - and
+nothing else, with a black background, which is also what the original's own events do (`set_visible(false)` on the room's
+other objects).
+The view box of a frame is not part of the export, and centring 640x480 on 426x240 put the logo off-screen (its placement is
+x -9, y 117), so the camera is taken from the logo itself: the middle of the union of the two logo objects' current frames
+goes to the middle of the screen. The logo fades in over 22 frames after the stars and the jingle; the stars drift left;
+any press skips; the fade to black covers the logo, not only the stars.
+Proof without the game's data: `tools/android/check_intro.py` now builds a stand-in frame 1 that *includes* the cutscene's
+objects - a green sky and a green solid panel - and asserts the screen never contains a green pixel while the cyan logo
+appears from frame 40 and stays centred. With the game's own frame data and synthetic stand-in images the same scene imports
+as 68 objects (`intro_ui0`, `intro_1.ui`) and the runtime logs "45 stars, 2 logo objects", so the data path is exercised
+end to end, not just assumed.
