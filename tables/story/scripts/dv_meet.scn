@@ -86,7 +86,11 @@ actor 80 effectsexplosion06_435 2
 actor 81 effectsexplosion06_435 2
 actor 82 effectsexplosion06_435 2
 actor 83 effectsexplosion06_435 2
+actor 84 playerskincarolbike_460 2
 seg 0
+0 p 84 -112 264
+0 i 84 0 0 0
+0 v 84 1
 0 p 0 1852 344
 0 p 1 177 93
 0 p 2 81 92

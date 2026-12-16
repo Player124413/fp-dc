@@ -806,3 +806,20 @@ says the logo, the beam/sparkle trail and the jingle belong to that frame, and t
 bank, runs `host/fpdc_host` on it and reads the dumped PPM frames - black at frame 0, stars before the logo's cue, the logo
 from frame 50, a press skipping the splash, black at the end, and `MODE_INTRO` ending. Verified here: ends at frame 220
 timed, 91 with a press at frame 60.
+
+## D-140 (data): dv_meet's missing bike - an actor the trace never had, not a sprite row
+The report: Carol's bike is not in `dv_meet` although the original shows it. Root cause, in the data, in two parts:
+- the room (json frame 76) places `playerskincarolbike` at (-112, 264) right next to Carol (-108, 273) - the decomp's
+  `events_76.cpp` shows the same placement (`create_playerskincarolbike_399(-112, 264)`) and the room's events call
+  `stop_animation` / `start_animation` over every instance of it, so it is there for the whole scene;
+- but `tables/story/scripts/dv_meet.scn` - the actor table made from the RV trace - has no actor of that class at all (84
+  actors: skins, effects, the character select, the ship), so `cvx` never drew it: `csx_draw_actors` only draws actors, and an
+  actor's sprite comes from its `s<handle>_<anim>_<dir>` row. Without the actor, no row can bring the bike back.
+Fix (scene data + one row, no code): `actor 84 playerskincarolbike_460 2` and, in the first segment, `0 p 84 -112 264`,
+`0 i 84 0 0 0`, `0 v 84 1`; `rows.json` (+ `playerskincarolbike_460` anim 0 dir 0). The coordinates are the original's own:
+the script's `p` values for the objects that *are* actors match the decomp's placements (`effectsdust01` -383, 24 vs
+-383, 25; `sparkle5` -433, 133 vs -433, 134), so the room's frame space is the script's space.
+Verified: `tools/android story` - 72 scenes with a visible picture, the new row builds (2942 of 3173), and
+`check_story_scripts.py --rows` no longer lists it among the rows whose sprite has no animation entry.
+Still open, and the same kind of gap: `dv_meet` places `objectbike` too, and 231 rows across the scenes name a class+anim the
+animation table has no entry for (those sprites are silently not drawn) - the next pass, one scene at a time.
