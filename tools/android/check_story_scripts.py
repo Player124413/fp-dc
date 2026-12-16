@@ -64,13 +64,20 @@ def walk(path):
 
 def buildable(anims, key, anim, d):
     """import_frame.py story_rows: an[cls]['anims'][anim][dir]'s frames (a direction 16+ row may ride the mirror alias of
-    its direction-0+ base). The alias also needs the pixels to match, which is not checked here: permissive."""
+    its direction-0+ base), or - when the class has a single populated animation table and nothing at [anim] - that
+    table's direction (import_frame.single_table). The alias also needs the pixels to match, which is not checked here:
+    permissive."""
     a = anims.get(key) or {}
     al = a.get('anims') or []
     for d_ in (d, d - 16 if d >= 16 else None):
         if d_ is None or anim >= len(al) or not isinstance(al[anim], dict):
             continue
         e = al[anim].get(str(d_))
+        if isinstance(e, dict) and e.get('frames'):
+            return True
+    tabs = [t for t in al if t]
+    if len(tabs) == 1 and isinstance(tabs[0], dict):
+        e = tabs[0].get(str(d))
         if isinstance(e, dict) and e.get('frames'):
             return True
     return False

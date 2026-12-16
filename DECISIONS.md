@@ -823,3 +823,18 @@ Verified: `tools/android story` - 72 scenes with a visible picture, the new row 
 `check_story_scripts.py --rows` no longer lists it among the rows whose sprite has no animation entry.
 Still open, and the same kind of gap: `dv_meet` places `objectbike` too, and 231 rows across the scenes name a class+anim the
 animation table has no entry for (those sprites are silently not drawn) - the next pass, one scene at a time.
+
+## D-141 (story data): a class with one animation table draws from it - 170 sprites that were silently missing
+`check_story_scripts.py --rows` listed 231 rows whose sprite cannot be built ("the animation table has no entry for the
+rest: those sprites are not drawn"), and the cutscene player draws nothing for such a row: the actor is there, its script
+entries fire, the picture is empty. The biggest group of them is not missing data at all: `tables/frames/anims.json` keeps
+five qualifier tables per class and a class like `sparkle5_284` or `effectsdust01_369` populates **one** of them (index 4)
+with every direction inside, while the row asks for anim 0. One populated table means one possible picture - there is no
+ambiguity to resolve - so `import_frame.single_table()` lets the row keep the script's name and take that table's direction
+when `anims[anim]` is absent or empty. `check_story_scripts.buildable()` follows the same rule so the audit and the build
+agree.
+Result: **3112 of 3173 rows build** (was 2942), 72 scenes still open with a visible picture. The remaining 61 ask for a
+direction the class does not have (a `sparkle2_398` at dir 8 when the table has dir 0, `playerskincarol_449` anim 0 dir 8):
+those are trace directions outside the class's own set, and picking a neighbour would show a wrong-facing sprite, so they
+stay reported rather than guessed.
+The change is data-side only: no drawing rule, no new object, nothing added to `cutscene.c`.
