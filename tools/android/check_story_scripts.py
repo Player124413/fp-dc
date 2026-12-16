@@ -25,6 +25,9 @@ import json
 import os
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools'))
+import story_anims
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SCRIPTS = os.path.join(ROOT, 'tables', 'story', 'scripts')
 ROWS = os.path.join(ROOT, 'tables', 'story', 'rows.json')
@@ -75,12 +78,8 @@ def buildable(anims, key, anim, d):
         e = al[anim].get(str(d_))
         if isinstance(e, dict) and e.get('frames'):
             return True
-    tabs = [t for t in al if t]
-    if len(tabs) == 1 and isinstance(tabs[0], dict):
-        e = tabs[0].get(str(d))
-        if isinstance(e, dict) and e.get('frames'):
-            return True
-    return False
+    d_ = story_anims.lookup(anims, key, anim, d)          # the importer's own resolver (D-144): one function, one answer
+    return isinstance(d_, dict) and bool(d_.get('frames'))
 
 
 def rows_audit(verbose):

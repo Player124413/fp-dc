@@ -864,3 +864,16 @@ objects - a green sky and a green solid panel - and asserts the screen never con
 appears from frame 40 and stays centred. With the game's own frame data and synthetic stand-in images the same scene imports
 as 68 objects (`intro_ui0`, `intro_1.ui`) and the runtime logs "45 stars, 2 logo objects", so the data path is exercised
 end to end, not just assumed.
+
+## D-144 (data build): one resolver for story rows - the single-table fallback killed a whole build
+D-141's fallback (`import_frame.single_table`) read `tabs[0][dk]`, so a row asking for a direction the single table does
+not have raised `KeyError: '16'` - and that is exactly where the user's `fpdc-data.zip` build died: `import_story.py` ->
+`build_level.py 15 st15` -> `story_rows` -> `KeyError`. Reproduced here by calling `story_rows` for all 37 rooms of
+`tables/story/rows.json` with the game's real tables (and stand-in images for the pixel work) and fixed.
+The deeper cause was two implementations of the same lookup: the importer indexed, the audit (`check_story_scripts.buildable`)
+used `.get`, so the audit said the rows were fine while the build crashed on them. The lookup now lives in
+`tools/story_anims.py` (`lookup` / `single_table`) and *both* call it; `tools/android/check_anims.py` (`make -C tools/android
+anims`) pins the four cases with a synthetic table - a direct hit, the single-table fallback, a single table without the
+direction (None, never an exception), and a class with several tables or none at all (no guessing).
+Verified: every room of rows.json resolves without raising, the audit is unchanged at 3112 of 3173 rows, `tools/android check`
+is green.

@@ -28,6 +28,7 @@ import json, os, re, struct, sys, hashlib
 from PIL import Image, ImageChops, ImageOps
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from convert import write_tex, pack, pack_skyline, pack_skyline_fill, argb1555
+import story_anims
 
 # active classes the runtime understands -> engine type id
 ENGINE_TYPES = {
@@ -2234,17 +2235,6 @@ def story_views(n, name):
     sc = story_scenes(n, name)
     if not sc or any('vbox' not in v for v in sc): return None
     return [tuple(v['vbox']) for v in sc]
-def single_table(an, cls, dk):
-    """session 27: a class whose animation table has exactly one populated entry (sparkle5_284, effectsdust01_369: every
-    direction lives at index 4, the others are empty) can only draw from that entry - the script's anim index is not the
-    table's, but there is nothing else it could mean, so the row keeps the script's name and takes that entry's direction.
-    Returns None when the class has several tables or no such direction (those really are not in the data)."""
-    try:
-        tabs = [t for t in an[cls]['anims'] if t]
-    except (KeyError, TypeError):
-        return None
-    return tabs[0][dk] if len(tabs) == 1 else None
-
 STORY_UI = [('dialogbox_551', 0, '0', 'dlgbox'), ('dialogbox2_552', 0, '0', 'dlgname'), ('dialogarrow_553', 0, '0', 'dlgarrow')]
 def story_rows(n, name, an, report):
     """Session 25 (Adventure mode): the rows a story room's scene scripts draw, from tables/story/rows.json (written by
@@ -2294,8 +2284,7 @@ def story_rows(n, name, an, report):
     out = []; saved = 0
     rowsl = [(c, a_, str(d_ - 16 if (c, a_, d_) in mir else d_), ('m' if (c, a_, d_) in mir else 's') + '%s_%d_%d' % (c.rsplit('_', 1)[1], a_, d_)) for c, a_, d_ in want]
     for cls, ai, dk, nm in STORY_UI + rowsl:         # (an alias 'm' row reads its base row: dk is the base direction)
-        try: d = an[cls]['anims'][ai][dk]
-        except (KeyError, IndexError, TypeError): d = single_table(an, cls, dk)
+        d = story_anims.lookup(an, cls, ai, dk)      # one resolver, shared with the audit (D-144)
         if d is None: report.append('  story: missing %s anim %d dir %s' % (cls, ai, dk)); continue
         k_ = '%s:%d:%s' % (cls, ai, dk); fr = d['frames']; u = use.get(k_)
         if u and d['max_speed'] == 0 and len(fr) > 1:

@@ -16,8 +16,8 @@ ANDROID_SRC := $(ROOT)/src/renderer/render_gles.c $(ROOT)/src/renderer/ui_gles.c
                $(ROOT)/src/platform/android/plat_android.c $(ROOT)/src/platform/android/snd_android.c \
                $(ROOT)/src/platform/android/i18n.c
 
-.PHONY: check syntax abi twiddle font colour uiorder present texlife anim audio story intro shell selftest preview
-check: syntax abi twiddle font colour uiorder present texlife anim audio story intro shell selftest
+.PHONY: check syntax abi twiddle font colour uiorder present texlife anim anims audio story intro shell selftest preview
+check: syntax abi twiddle font colour uiorder present texlife anim anims audio story intro shell selftest
 
 syntax:
 	@for f in $(ANDROID_SRC); do echo "  syntax-check $$f"; $(CC) $(SYNTAX) $$f || exit 1; done
@@ -61,6 +61,10 @@ intro:
 #        its whole cutscene as a black screen (a trace of the room's act fade caught at full black)
 story:
 	@python3 check_story_scripts.py
+
+# anims: the story row resolver (tools/story_anims.py) both the importer and the audit use (D-144)
+anims:
+	@python3 check_anims.py
 
 # audio: one AAudio stream, the music/effect tempo, the ADPCM layouts (fake AAudio, no device)
 audio:
